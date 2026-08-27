@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -37,6 +38,11 @@ var (
 	newStaticBaseUrl = conf.GetConfigString("staticBaseUrl")
 	enableGzip       = conf.GetConfigBool("enableGzip")
 	frontendBaseDir  = conf.GetConfigString("frontendBaseDir")
+
+	// The boot-shell logo in index.html, whose src (a bundled default the
+	// build inlines as a data URI) is replaced per request with the
+	// organization's own logo.
+	shellLogoSrcRegex = regexp.MustCompile(`(id="casdoor-shell-logo" src=")([^"]*)(")`)
 )
 
 func getWebBuildFolder() string {
@@ -252,9 +258,9 @@ func serveFileWithReplace(w http.ResponseWriter, r *http.Request, name string, o
 			// Point the static boot-shell logo at the organization's own logo,
 			// so the largest contentful element starts loading with the
 			// document instead of waiting for the app bundle to mount it. The
-			// default logo keeps the bundled right-sized copy served from the
-			// same origin.
-			newContent = strings.ReplaceAll(newContent, "/img/casdoor-logo_500x108.png", organizationThemeCookie.LogoUrl)
+			// default logo keeps the bundled right-sized copy the build
+			// inlines into the document as a data URI.
+			newContent = shellLogoSrcRegex.ReplaceAllString(newContent, "${1}"+organizationThemeCookie.LogoUrl+"${3}")
 		}
 	}
 
