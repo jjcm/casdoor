@@ -64,7 +64,7 @@
   "scripts": {
     "start": "cross-env PORT=7001 craco start",
     "build": "cross-env GENERATE_SOURCEMAP=false craco build",
-    "postbuild": "node mv.js",
+    "postbuild": "node mv.js && node scripts/inline-css.js",
     "test": "craco test",
     "eject": "craco eject",
     "crowdin:sync": "crowdin upload && crowdin download",
