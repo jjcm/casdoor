@@ -204,6 +204,13 @@ func StaticFilter(ctx *context.Context) {
 		if err != nil {
 			logs.Error("AppendWebConfigCookie failed in StaticFilter, error: %s", err)
 		}
+
+		// A short, private freshness window lets repeat navigations reuse the
+		// HTML shell without a revalidation round trip, while still picking up
+		// new frontend builds within a minute. Without an explicit policy,
+		// browsers fall back to heuristic caching based on the build's
+		// modification time, which is both unpredictable and stale-prone.
+		ctx.ResponseWriter.Header().Set("Cache-Control", "private, max-age=60")
 	}
 	if !util.FileExist(path) {
 		dir, err := os.Getwd()
