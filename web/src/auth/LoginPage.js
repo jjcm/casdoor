@@ -28,7 +28,6 @@ import * as Provider from "./Provider";
 import * as Util from "./Util";
 import * as Setting from "../Setting";
 import * as AgreementModal from "../common/modal/AgreementModal";
-import SelfLoginButton from "./SelfLoginButton";
 import i18next from "i18next";
 import CustomGithubCorner from "../common/CustomGithubCorner";
 import {SendCodeInput} from "../common/SendCodeInput";
@@ -36,12 +35,16 @@ import LanguageSelect from "../common/select/LanguageSelect";
 import {CaptchaModal} from "../common/modal/CaptchaModal";
 import RedirectForm from "../common/RedirectForm";
 import {RequiredMfa} from "./mfa/MfaAuthVerifyForm";
-import {GoogleOneTapLoginVirtualButton} from "./GoogleLoginButton";
-import * as ProviderButton from "./ProviderButton";
 import {createFormAndSubmit, goToLink} from "../Setting";
-import WeChatLoginPanel from "./WeChatLoginPanel";
-import DeviceLoginPanel from "./DeviceLoginPanel";
 import {CountryCodeSelect} from "../common/select/CountryCodeSelect";
+// Widgets below only render for specific sign-in configurations, so their
+// modules (social button kits, QR code rendering, avatar helpers) are loaded
+// on demand instead of riding in the entry bundle.
+const SelfLoginButton = lazy(() => import("./SelfLoginButton"));
+const GoogleOneTapLoginVirtualButton = lazy(() => import("./GoogleLoginButton").then((module) => ({default: module.GoogleOneTapLoginVirtualButton})));
+const WeChatLoginPanel = lazy(() => import("./WeChatLoginPanel"));
+const DeviceLoginPanel = lazy(() => import("./DeviceLoginPanel"));
+const ProviderLogoBox = lazy(() => import("./ProviderButton").then((module) => ({default: (props) => module.renderProviderLogo(props.provider, props.application, props.width, props.margin, props.size, props.location, props.method)})));
 const FaceRecognitionCommonModal = lazy(() => import("../common/modal/FaceRecognitionCommonModal"));
 const FaceRecognitionModal = lazy(() => import("../common/modal/FaceRecognitionModal"));
 
@@ -632,7 +635,7 @@ class LoginPage extends React.Component {
     for (const providerConf of application.providers) {
       if (providerConf.provider?.type === "Google" && providerConf.rule === "OneTap" && this.props.preview !== "auto") {
         return (
-          <GoogleOneTapLoginVirtualButton application={application} providerConf={providerConf} />
+          <Suspense fallback={null}><GoogleOneTapLoginVirtualButton application={application} providerConf={providerConf} /></Suspense>
         );
       }
     }
@@ -724,11 +727,11 @@ class LoginPage extends React.Component {
       ;
     } else if (signinItem.name === "Username") {
       if (this.state.loginMethod === "wechat") {
-        return (<WeChatLoginPanel application={application} loginMethod={this.state.loginMethod} />);
+        return (<Suspense fallback={null}><WeChatLoginPanel application={application} loginMethod={this.state.loginMethod} /></Suspense>);
       }
 
       if (this.state.loginMethod === "device") {
-        return (<DeviceLoginPanel application={application} onSuccess={(deviceCode) => this.handleDeviceLoginComplete(deviceCode)} />);
+        return (<Suspense fallback={null}><DeviceLoginPanel application={application} onSuccess={(deviceCode) => this.handleDeviceLoginComplete(deviceCode)} /></Suspense>);
       }
 
       if (this.state.loginMethod === "verificationCodePhone") {
@@ -996,7 +999,7 @@ class LoginPage extends React.Component {
                     }
                   }}>
                     {
-                      ProviderButton.renderProviderLogo(providerItem.provider, application, null, null, signinItem.rule, this.props.location, this.state.mode ?? "signup")
+                      <Suspense fallback={null}><ProviderLogoBox provider={providerItem.provider} application={application} width={null} margin={null} size={signinItem.rule} location={this.props.location} method={this.state.mode ?? "signup"} /></Suspense>
                     }
                   </span>
                 );
@@ -1301,7 +1304,7 @@ class LoginPage extends React.Component {
           values["application"] = application.name;
           this.login(values);
         }}>
-          <SelfLoginButton account={this.props.account} />
+          <Suspense fallback={null}><SelfLoginButton account={this.props.account} /></Suspense>
         </div>
         <br />
         <br />
@@ -1337,7 +1340,7 @@ class LoginPage extends React.Component {
 
     return (
       <div style={{display: "flex", justifyContent: "center", alignItems: "center"}}>
-        <DeviceLoginPanel application={application} onSuccess={(deviceCode) => this.handleDeviceLoginComplete(deviceCode)} />
+        <Suspense fallback={null}><DeviceLoginPanel application={application} onSuccess={(deviceCode) => this.handleDeviceLoginComplete(deviceCode)} /></Suspense>
       </div>
     );
   }
@@ -1707,7 +1710,7 @@ class LoginPage extends React.Component {
       sidePanels.push(
         <div key="wechat-panel">
           <h3 style={{textAlign: "center", width: 320}}>{i18next.t("provider:Please use WeChat to scan the QR code and follow the official account for sign in")}</h3>
-          <WeChatLoginPanel application={application} loginMethod={this.state.loginMethod} />
+          <Suspense fallback={null}><WeChatLoginPanel application={application} loginMethod={this.state.loginMethod} /></Suspense>
         </div>
       );
     }
