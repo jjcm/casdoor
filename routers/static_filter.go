@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -37,6 +38,11 @@ var (
 	newStaticBaseUrl = conf.GetConfigString("staticBaseUrl")
 	enableGzip       = conf.GetConfigBool("enableGzip")
 	frontendBaseDir  = conf.GetConfigString("frontendBaseDir")
+
+	// The boot-shell logo in index.html, whose src (a bundled default the
+	// build inlines as a data URI) is replaced per request with the
+	// organization's own logo.
+	shellLogoSrcRegex = regexp.MustCompile(`(id="casdoor-shell-logo" src=")([^"]*)(")`)
 )
 
 func getWebBuildFolder() string {
@@ -204,6 +210,13 @@ func StaticFilter(ctx *context.Context) {
 		if err != nil {
 			logs.Error("AppendWebConfigCookie failed in StaticFilter, error: %s", err)
 		}
+
+		// A short, private freshness window lets repeat navigations reuse the
+		// HTML shell without a revalidation round trip, while still picking up
+		// new frontend builds within a minute. Without an explicit policy,
+		// browsers fall back to heuristic caching based on the build's
+		// modification time, which is both unpredictable and stale-prone.
+		ctx.ResponseWriter.Header().Set("Cache-Control", "private, max-age=60")
 	}
 	if !util.FileExist(path) {
 		dir, err := os.Getwd()
@@ -241,6 +254,14 @@ func serveFileWithReplace(w http.ResponseWriter, r *http.Request, name string, o
 	if organizationThemeCookie != nil {
 		newContent = strings.ReplaceAll(newContent, "https://cdn.casbin.org/img/favicon.png", organizationThemeCookie.Favicon)
 		newContent = strings.ReplaceAll(newContent, "<title>Casdoor</title>", fmt.Sprintf("<title>%s</title>", organizationThemeCookie.DisplayName))
+		if organizationThemeCookie.LogoUrl != "" && organizationThemeCookie.LogoUrl != "https://cdn.casbin.org/img/casdoor-logo_1185x256.png" {
+			// Point the static boot-shell logo at the organization's own logo,
+			// so the largest contentful element starts loading with the
+			// document instead of waiting for the app bundle to mount it. The
+			// default logo keeps the bundled right-sized copy the build
+			// inlines into the document as a data URI.
+			newContent = shellLogoSrcRegex.ReplaceAllString(newContent, "${1}"+organizationThemeCookie.LogoUrl+"${3}")
+		}
 	}
 
 	// Set the correct <html lang="..."> on the initial HTML response so browsers

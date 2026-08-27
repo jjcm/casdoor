@@ -16,10 +16,28 @@ import React from "react";
 import LoginPage from "./LoginPage";
 import {authConfig} from "./Auth";
 
+function prefetchManagementPage() {
+  // Warm the management console chunks for after the login, but only once the
+  // login page itself has fully loaded and the browser is idle, so the
+  // prefetch does not compete with the login page's own critical path.
+  const schedule = () => {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(() => import("../ManagementPage"));
+    } else {
+      setTimeout(() => import("../ManagementPage"), 2000);
+    }
+  };
+  if (document.readyState === "complete") {
+    schedule();
+  } else {
+    window.addEventListener("load", schedule, {once: true});
+  }
+}
+
 class SelfLoginPage extends React.Component {
   constructor(props) {
     super(props);
-    import("../ManagementPage");
+    prefetchManagementPage();
   }
   render() {
     return (
