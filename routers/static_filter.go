@@ -248,11 +248,13 @@ func serveFileWithReplace(w http.ResponseWriter, r *http.Request, name string, o
 	if organizationThemeCookie != nil {
 		newContent = strings.ReplaceAll(newContent, "https://cdn.casbin.org/img/favicon.png", organizationThemeCookie.Favicon)
 		newContent = strings.ReplaceAll(newContent, "<title>Casdoor</title>", fmt.Sprintf("<title>%s</title>", organizationThemeCookie.DisplayName))
-		if organizationThemeCookie.LogoUrl != "" {
+		if organizationThemeCookie.LogoUrl != "" && organizationThemeCookie.LogoUrl != "https://cdn.casbin.org/img/casdoor-logo_1185x256.png" {
 			// Point the static boot-shell logo at the organization's own logo,
 			// so the largest contentful element starts loading with the
-			// document instead of waiting for the app bundle to mount it.
-			newContent = strings.ReplaceAll(newContent, "https://cdn.casbin.org/img/casdoor-logo_1185x256.png", organizationThemeCookie.LogoUrl)
+			// document instead of waiting for the app bundle to mount it. The
+			// default logo keeps the bundled right-sized copy served from the
+			// same origin.
+			newContent = strings.ReplaceAll(newContent, "/img/casdoor-logo_500x108.png", organizationThemeCookie.LogoUrl)
 		}
 	}
 
